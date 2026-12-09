@@ -84,7 +84,18 @@
 				} )
 				.catch( ( err ) => {
 					setResult( null );
-					const code = err && err.code ? err.code : 'validated_ndc_upstream_error';
+					const paramDetails =
+						err && err.data && err.data.details && err.data.details.ndc
+							? err.data.details.ndc
+							: null;
+					const paramMessage =
+						err && err.data && err.data.params && err.data.params.ndc
+							? err.data.params.ndc
+							: null;
+					const code =
+						( paramDetails && paramDetails.code ) ||
+						( err && err.code ) ||
+						'validated_ndc_upstream_error';
 					const isWarning =
 						code === 'validated_ndc_not_found' ||
 						code === 'validated_ndc_invalid' ||
@@ -94,6 +105,7 @@
 						status: isWarning ? 'warning' : 'error',
 						code,
 						message:
+							paramMessage ||
 							( err && err.message ) ||
 							__( 'Lookup failed. Please try again.', 'validated-ndc-lookup' ),
 						sourceUrl:
@@ -258,7 +270,13 @@
 							el(
 								'ul',
 								{ className: 'validated-ndc-packages' },
-								data.packaging.map( ( pkg, idx ) => {
+								[ ...data.packaging ]
+									.sort( ( a, b ) => {
+										const aMatch = data.matched_package_ndc && a.package_ndc === data.matched_package_ndc ? -1 : 0;
+										const bMatch = data.matched_package_ndc && b.package_ndc === data.matched_package_ndc ? -1 : 0;
+										return aMatch - bMatch;
+									} )
+									.map( ( pkg, idx ) => {
 									const isMatched =
 										data.matched_package_ndc &&
 										pkg.package_ndc === data.matched_package_ndc;

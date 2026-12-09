@@ -443,7 +443,7 @@ class Validated_NDC_Settings {
 			min="<?php echo esc_attr( (string) self::MIN_CACHE_TTL ); ?>"
 			max="<?php echo esc_attr( (string) self::MAX_CACHE_TTL ); ?>"
 			step="60"
-			class="small-text"
+			style="width: 8em;"
 		/>
 		<p class="description">
 			<?php

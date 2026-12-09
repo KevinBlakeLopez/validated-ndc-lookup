@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phpcs:
+    name: PHPCS (WordPress Coding Standards)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Run PHPCS
+        run: composer lint
+
+  phpunit:
+    name: PHPUnit (PHP ${{ matrix.php }}, WP ${{ matrix.wp }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.2'
+            wp: '7.1.5'
+          - php: '8.5'
+            wp: '7.1.5'
+          - php: '8.2'
+            wp: '6.8.3'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, json, mbstring, curl
+          tools: composer:v2
+          coverage: none
+
+      - name: Start MySQL with a throwaway test database
+        run: |
+          password="$(openssl rand -hex 32)"
+          echo "::add-mask::$password"
+          sudo systemctl start mysql.service
+          sudo mysql -uroot -proot -e "
+            CREATE DATABASE wptests CHARACTER SET utf8mb4;
+            CREATE USER 'wptests'@'127.0.0.1' IDENTIFIED BY '$password';
+            GRANT ALL PRIVILEGES ON wptests.* TO 'wptests'@'127.0.0.1';"
+          echo "WP_TESTS_DB_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Download WordPress ${{ matrix.wp }} and test suite
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/wordpress.zip" "https://wordpress.org/wordpress-${{ matrix.wp }}.zip"
+          unzip -q "$RUNNER_TEMP/wordpress.zip" -d "$RUNNER_TEMP"
+
+          curl -fsSL -o "$RUNNER_TEMP/wp-dev.tar.gz" "https://github.com/WordPress/wordpress-develop/archive/refs/tags/${{ matrix.wp }}.tar.gz"
+          mkdir -p "$RUNNER_TEMP/wp-tests-lib"
+          tar -xzf "$RUNNER_TEMP/wp-dev.tar.gz" --strip-components=3 -C "$RUNNER_TEMP/wp-tests-lib" "wordpress-develop-${{ matrix.wp }}/tests/phpunit/includes" "wordpress-develop-${{ matrix.wp }}/tests/phpunit/data"
+
+          cat > "$RUNNER_TEMP/wp-tests-lib/wp-tests-config.php" <<'EOF'
+          <?php
+          define( 'ABSPATH', rtrim( getenv( 'WP_CORE_DIR' ), '/' ) . '/' );
+          define( 'DB_NAME', 'wptests' );
+          define( 'DB_USER', 'wptests' );
+          define( 'DB_PASSWORD', getenv( 'WP_TESTS_DB_PASSWORD' ) );
+          define( 'DB_HOST', '127.0.0.1' );
+          define( 'DB_CHARSET', 'utf8mb4' );
+          define( 'DB_COLLATE', '' );
+          $table_prefix = 'wptests_';
+          define( 'WP_TESTS_DOMAIN', 'example.org' );
+          define( 'WP_TESTS_EMAIL', 'admin@example.org' );
+          define( 'WP_TESTS_TITLE', 'Test site' );
+          define( 'WP_PHP_BINARY', 'php' );
+          define( 'WPLANG', '' );
+          define( 'WP_DEBUG', true );
+          EOF
+
+          echo "WP_CORE_DIR=$RUNNER_TEMP/wordpress" >> "$GITHUB_ENV"
+          echo "WP_TESTS_DIR=$RUNNER_TEMP/wp-tests-lib" >> "$GITHUB_ENV"
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --no-progress
+
+      - name: Run PHPUnit
+        run: vendor/bin/phpunit
