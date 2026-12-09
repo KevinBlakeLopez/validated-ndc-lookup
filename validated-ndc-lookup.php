@@ -22,12 +22,16 @@ define( 'VALIDATED_NDC_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'VALIDATED_NDC_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'VALIDATED_NDC_REST_NAMESPACE', 'validated-ndc/v1' );
 
+require_once VALIDATED_NDC_PLUGIN_DIR . 'src/class-validated-ndc-settings.php';
+
+register_activation_hook( __FILE__, array( 'Validated_NDC_Settings', 'activate' ) );
+
 /**
  * Bootstraps the plugin hooks.
  *
  * @return void
  */
 function validated_ndc_init(): void {
-	// Feature modules are registered here in subsequent steps.
+	Validated_NDC_Settings::register();
 }
 add_action( 'plugins_loaded', 'validated_ndc_init' );
