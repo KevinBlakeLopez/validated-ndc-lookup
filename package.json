@@ -1,0 +1,17 @@
+{
+  "name": "validated-ndc-lookup",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Editor-only WordPress plugin to look up FDA National Drug Codes via openFDA.",
+  "scripts": {
+    "env:start": "wp-env start",
+    "env:stop": "wp-env stop",
+    "env:destroy": "wp-env destroy",
+    "test": "wp-env run tests-cli --env-cwd=wp-content/plugins/validated-ndc-lookup vendor/bin/phpunit",
+    "test:live": "wp-env run tests-cli --env-cwd=wp-content/plugins/validated-ndc-lookup sh -c 'VALIDATED_NDC_LIVE_TEST=1 vendor/bin/phpunit'",
+    "lint": "composer lint"
+  },
+  "devDependencies": {
+    "@wordpress/env": "^10.17.0"
+  }
+}
