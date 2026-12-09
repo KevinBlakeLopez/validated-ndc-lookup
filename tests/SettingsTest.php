@@ -78,9 +78,16 @@ class Validated_NDC_Settings_Test extends WP_UnitTestCase {
 		update_option( Validated_NDC_Settings::OPTION_API_KEY, $secret, false );
 
 		Validated_NDC_Settings::register_settings();
+		$previous_title   = $GLOBALS['title'] ?? null;
+		$GLOBALS['title'] = 'Validated NDC Lookup';
 		ob_start();
 		Validated_NDC_Settings::render_settings_page();
 		$html = (string) ob_get_clean();
+		if ( null === $previous_title ) {
+			unset( $GLOBALS['title'] );
+		} else {
+			$GLOBALS['title'] = $previous_title;
+		}
 
 		$this->assertStringNotContainsString( $secret, $html );
 		$this->assertStringContainsString( 'An openFDA API key is currently stored.', $html );
