@@ -26,6 +26,7 @@ require_once VALIDATED_NDC_PLUGIN_DIR . 'src/class-validated-ndc-settings.php';
 require_once VALIDATED_NDC_PLUGIN_DIR . 'src/class-validated-ndc-parser.php';
 require_once VALIDATED_NDC_PLUGIN_DIR . 'src/class-validated-ndc-client.php';
 require_once VALIDATED_NDC_PLUGIN_DIR . 'src/class-validated-ndc-rest-controller.php';
+require_once VALIDATED_NDC_PLUGIN_DIR . 'src/class-validated-ndc-editor.php';
 
 register_activation_hook( __FILE__, array( 'Validated_NDC_Settings', 'activate' ) );
 
@@ -37,5 +38,6 @@ register_activation_hook( __FILE__, array( 'Validated_NDC_Settings', 'activate' 
 function validated_ndc_init(): void {
 	Validated_NDC_Settings::register();
 	Validated_NDC_REST_Controller::register();
+	Validated_NDC_Editor::register();
 }
 add_action( 'plugins_loaded', 'validated_ndc_init' );

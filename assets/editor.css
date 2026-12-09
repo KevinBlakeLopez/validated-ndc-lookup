@@ -1,0 +1,168 @@
+.validated-ndc-form {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.validated-ndc-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.validated-ndc-loading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-top: 12px;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.validated-ndc-notice {
+	margin: 12px 0 0 !important;
+}
+
+.validated-ndc-notice p {
+	margin: 0 0 6px;
+}
+
+.validated-ndc-notice p:last-child {
+	margin-bottom: 0;
+}
+
+.validated-ndc-results {
+	margin-top: 14px;
+	padding-top: 12px;
+	border-top: 1px solid #e0e0e0;
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+.validated-ndc-header {
+	margin-bottom: 10px;
+}
+
+.validated-ndc-brand {
+	display: block;
+	font-size: 14px;
+	color: #1e1e1e;
+}
+
+.validated-ndc-generic {
+	color: #50575e;
+	margin-top: 2px;
+}
+
+.validated-ndc-dl {
+	margin: 0 0 12px;
+}
+
+.validated-ndc-row {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 2px;
+	padding: 5px 0;
+	border-bottom: 1px solid #f0f0f0;
+}
+
+.validated-ndc-row dt {
+	font-weight: 600;
+	color: #50575e;
+	font-size: 11px;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+.validated-ndc-row dd {
+	margin: 0;
+	color: #1e1e1e;
+	word-break: break-word;
+}
+
+.validated-ndc-section {
+	margin-top: 12px;
+}
+
+.validated-ndc-subheading {
+	margin: 0 0 6px;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	color: #50575e;
+}
+
+.validated-ndc-list,
+.validated-ndc-packages {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.validated-ndc-list li {
+	padding: 2px 0;
+}
+
+.validated-ndc-pkg {
+	padding: 8px;
+	margin-bottom: 6px;
+	border: 1px solid #e0e0e0;
+	border-radius: 2px;
+	background: #fafafa;
+}
+
+.validated-ndc-pkg.is-matched {
+	border-color: #2271b1;
+	background: #f0f6fc;
+}
+
+.validated-ndc-pkg-code {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-bottom: 4px;
+}
+
+.validated-ndc-badge {
+	display: inline-block;
+	padding: 1px 6px;
+	font-size: 10px;
+	font-weight: 600;
+	color: #fff;
+	background: #2271b1;
+	border-radius: 2px;
+	text-transform: uppercase;
+}
+
+.validated-ndc-pkg-desc {
+	color: #1e1e1e;
+}
+
+.validated-ndc-pkg-dates {
+	margin-top: 4px;
+	font-size: 11px;
+	color: #50575e;
+}
+
+.validated-ndc-source {
+	margin-top: 12px;
+	padding-top: 8px;
+	border-top: 1px solid #e0e0e0;
+	font-size: 11px;
+	color: #50575e;
+}
+
+.validated-ndc-fetched {
+	margin-top: 4px;
+	color: #757575;
+}
+
+.validated-ndc-disclaimer {
+	margin: 12px 0 0;
+	padding-top: 8px;
+	border-top: 1px solid #f0f0f0;
+	font-size: 11px;
+	line-height: 1.4;
+	color: #757575;
+}
