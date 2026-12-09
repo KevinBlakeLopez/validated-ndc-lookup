@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "SERVER_ERROR",
+    "message": "An unexpected error occurred on the server."
+  }
+}

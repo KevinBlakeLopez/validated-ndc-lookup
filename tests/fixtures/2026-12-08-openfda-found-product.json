@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "disclaimer": "Do not rely on openFDA to make decisions regarding medical care. While we make every effort to ensure that data is accurate, you should assume all results are unvalidated. We may limit or otherwise restrict your access to the API in line with our Terms of Service.",
+    "terms": "https://open.fda.gov/terms/",
+    "license": "https://open.fda.gov/license/",
+    "last_updated": "2026-12-08",
+    "results": {
+      "skip": 0,
+      "limit": 5,
+      "total": 1
+    }
+  },
+  "results": [
+    {
+      "product_ndc": "0069-3150",
+      "generic_name": "azithromycin dihydrate",
+      "labeler_name": "Pfizer Laboratories Div Pfizer Inc",
+      "brand_name": "Zithromax",
+      "active_ingredients": [
+        {
+          "name": "AZITHROMYCIN DIHYDRATE",
+          "strength": "500 mg/5mL"
+        }
+      ],
+      "finished": true,
+      "packaging": [
+        {
+          "package_ndc": "0069-3150-83",
+          "description": "10 VIAL in 1 CARTON (0069-3150-83)  / 5 mL in 1 VIAL (0069-3150-84)",
+          "marketing_start_date": "19970130",
+          "sample": false
+        }
+      ],
+      "listing_expiration_date": "20271231",
+      "openfda": {
+        "manufacturer_name": [
+          "Pfizer Laboratories Div Pfizer Inc"
+        ],
+        "rxcui": [
+          "1668238",
+          "1668240"
+        ],
+        "spl_set_id": [
+          "3b631aa1-2d46-40bc-a614-d698301ea4f9"
+        ],
+        "is_original_packager": [
+          true
+        ],
+        "unii": [
+          "5FD1131I7S"
+        ]
+      },
+      "marketing_category": "NDA",
+      "dosage_form": "INJECTION, POWDER, LYOPHILIZED, FOR SOLUTION",
+      "spl_id": "73a19258-3cc4-49b1-8f18-e17fd418fe36",
+      "product_type": "HUMAN PRESCRIPTION DRUG",
+      "route": [
+        "INTRAVENOUS"
+      ],
+      "marketing_start_date": "19970130",
+      "product_id": "0069-3150_73a19258-3cc4-49b1-8f18-e17fd418fe36",
+      "application_number": "NDA050733",
+      "brand_name_base": "Zithromax",
+      "pharm_class": [
+        "Macrolide Antimicrobial [EPC]",
+        "Macrolides [CS]"
+      ]
+    }
+  ]
+}
