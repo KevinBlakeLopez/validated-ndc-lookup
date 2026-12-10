@@ -49,6 +49,10 @@ No. Without a key, openFDA allows 240 requests per minute and 1,000 requests per
 
 An unhyphenated 10-digit string can be segmented three different ways (`4-4-2`, `5-3-2`, or `5-4-1`). Requiring hyphens for 10-digit NDCs — or accepting the unambiguous 11-digit HIPAA `5-4-2` format — avoids silent mismatches.
 
+= What if openFDA rejects my API key? =
+
+Lookups that are not already cached fail with a message asking an administrator to update or clear the key in Settings -> Validated NDC Lookup. Clearing the key falls back to openFDA's keyless limits.
+
 = What happens when I uninstall the plugin? =
 
 Deleting the plugin through WordPress runs `uninstall.php`, which removes all plugin options and cached openFDA transients.
@@ -59,6 +63,10 @@ Deleting the plugin through WordPress runs `uninstall.php`, which removes all pl
 2. Settings -> Validated NDC Lookup configuration page.
 
 == Changelog ==
+
+= Unreleased =
+* A rejected openFDA API key (HTTP 403 `API_KEY_INVALID`) now gets its own outcome and a message pointing to Settings, instead of a generic "try again later" error.
+* Tests cover product-NDC lookups through the client and the REST endpoint.
 
 = 0.1.0 =
 * Initial release: Settings API page, strict ASCII NDC parser, openFDA NDC Directory client with transient caching, authenticated REST endpoint, zero-build block-editor sidebar panel, and uninstall cleanup.

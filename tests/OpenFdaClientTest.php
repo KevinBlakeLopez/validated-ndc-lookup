@@ -263,4 +263,118 @@ class Validated_NDC_Client_Test extends WP_UnitTestCase {
 		$this->assertSame( 'timeout', $first['outcome'] );
 		$this->assertNull( $first['data'] );
 	}
+
+	/**
+	 * A key openFDA rejects (recorded 403 API_KEY_INVALID) returns invalid_api_key, is never cached, and never leaks.
+	 */
+	public function test_invalid_api_key_403_is_distinct_and_not_cached(): void {
+		$secret = 'REJECTED_OPENFDA_KEY_403';
+		$calls  = 0;
+		$body   = $this->fixture( '2026-12-09-openfda-invalid-api-key-403.json' );
+
+		update_option( Validated_NDC_Settings::OPTION_API_KEY, $secret, false );
+
+		$this->mock_http(
+			static function () use ( &$calls, $body ) {
+				++$calls;
+				return array(
+					'headers'  => array( 'content-type' => 'application/json' ),
+					'body'     => $body,
+					'response' => array(
+						'code'    => 403,
+						'message' => 'Forbidden',
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			}
+		);
+
+		$parsed = Validated_NDC_Parser::parse( '0069-3150-83' );
+		$first  = Validated_NDC_Client::lookup( $parsed );
+		$second = Validated_NDC_Client::lookup( $parsed );
+
+		$this->assertSame( 2, $calls );
+		$this->assertSame( 'invalid_api_key', $first['outcome'] );
+		$this->assertSame( 'invalid_api_key', $second['outcome'] );
+		$this->assertFalse( $second['meta']['cached'] );
+		$this->assertNull( $first['data'] );
+		$this->assertStringContainsString( 'API key', $first['message'] );
+		$this->assertStringNotContainsString( 'Try again', $first['message'] );
+		$this->assertStringNotContainsString( $secret, wp_json_encode( $first ) );
+	}
+
+	/**
+	 * Any other 403 stays upstream_error; with a key saved, the message points at the key.
+	 */
+	public function test_other_403_is_upstream_error_with_key_hint_only_when_key_set(): void {
+		$this->mock_http(
+			static function () {
+				return array(
+					'headers'  => array( 'content-type' => 'text/html' ),
+					'body'     => '<html>Forbidden</html>',
+					'response' => array(
+						'code'    => 403,
+						'message' => 'Forbidden',
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			}
+		);
+
+		$parsed  = Validated_NDC_Parser::parse( '0069-3150-83' );
+		$without = Validated_NDC_Client::lookup( $parsed );
+
+		$this->assertSame( 'upstream_error', $without['outcome'] );
+		$this->assertStringNotContainsString( 'API key', $without['message'] );
+
+		update_option( Validated_NDC_Settings::OPTION_API_KEY, 'SOME_SAVED_KEY', false );
+		$with = Validated_NDC_Client::lookup( $parsed );
+
+		$this->assertSame( 'upstream_error', $with['outcome'] );
+		$this->assertStringContainsString( 'API key', $with['message'] );
+	}
+
+	/**
+	 * A hyphenated product NDC queries product_ndc, maps the recorded product fixture, and caches under its own key.
+	 */
+	public function test_found_product_ndc_queries_product_field_and_caches(): void {
+		$calls        = 0;
+		$captured_url = '';
+		$body         = $this->fixture( '2026-12-08-openfda-found-product.json' );
+
+		$this->mock_http(
+			static function ( $preempt, $args, $url ) use ( &$calls, &$captured_url, $body ) {
+				unset( $preempt, $args );
+				++$calls;
+				$captured_url = $url;
+				return array(
+					'headers'  => array( 'content-type' => 'application/json' ),
+					'body'     => $body,
+					'response' => array(
+						'code'    => 200,
+						'message' => 'OK',
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			}
+		);
+
+		$parsed = Validated_NDC_Parser::parse( '0069-3150' );
+		$first  = Validated_NDC_Client::lookup( $parsed );
+		$second = Validated_NDC_Client::lookup( $parsed );
+
+		$this->assertSame( Validated_NDC_Client::ENDPOINT . '?search=product_ndc:%220069-3150%22&limit=5', $captured_url );
+		$this->assertSame( 1, $calls );
+		$this->assertSame( 'found', $first['outcome'] );
+		$this->assertSame( 'product', $first['lookup_kind'] );
+		$this->assertFalse( $first['meta']['cached'] );
+		$this->assertSame( '0069-3150', $first['data']['product_ndc'] );
+		$this->assertSame( 'Zithromax', $first['data']['brand_name'] );
+		$this->assertNull( $first['data']['matched_package_ndc'] );
+		$this->assertTrue( $second['meta']['cached'] );
+		$this->assertIsArray( get_transient( 'validated_ndc_prod_000693150' ) );
+	}
 }

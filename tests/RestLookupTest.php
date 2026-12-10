@@ -145,7 +145,41 @@ class Validated_NDC_REST_Lookup_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Maps not_found, rate_limited, server error, and timeout to distinct HTTP statuses.
+	 * Editor product-NDC lookup returns 200 with the product mapped and no matched package.
+	 */
+	public function test_editor_found_product_lookup_returns_200(): void {
+		$editor_id = self::factory()->user->create( array( 'role' => 'editor' ) );
+		wp_set_current_user( $editor_id );
+
+		$body = $this->fixture( '2026-12-08-openfda-found-product.json' );
+		$this->mock_http(
+			static function () use ( $body ) {
+				return array(
+					'headers'  => array( 'content-type' => 'application/json' ),
+					'body'     => $body,
+					'response' => array(
+						'code'    => 200,
+						'message' => 'OK',
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			}
+		);
+
+		$response = $this->dispatch_lookup( '0069-3150' );
+		$data     = $response->get_data();
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'found', $data['outcome'] );
+		$this->assertSame( 'product', $data['lookup_kind'] );
+		$this->assertSame( '0069-3150', $data['data']['product_ndc'] );
+		$this->assertNull( $data['data']['matched_package_ndc'] );
+		$this->assertStringContainsString( 'product_ndc:%220069-3150%22', $data['meta']['source_url'] );
+	}
+
+	/**
+	 * Maps not_found, rate_limited, server error, a rejected API key, and timeout to distinct HTTP statuses or codes.
 	 */
 	public function test_error_outcomes_map_to_distinct_http_statuses(): void {
 		$editor_id = self::factory()->user->create( array( 'role' => 'editor' ) );
@@ -208,6 +242,29 @@ class Validated_NDC_REST_Lookup_Test extends WP_UnitTestCase {
 		$res_502 = $this->dispatch_lookup( '0069-3150' );
 		$this->assertSame( 502, $res_502->get_status() );
 		$this->assertSame( 'validated_ndc_upstream_error', $res_502->get_data()['code'] );
+
+		remove_filter( 'pre_http_request', $this->http_mock, 10 );
+
+		// 403 API_KEY_INVALID -> 502 with its own code, key never echoed.
+		update_option( Validated_NDC_Settings::OPTION_API_KEY, 'REJECTED_REST_KEY', false );
+		$body_403 = $this->fixture( '2026-12-09-openfda-invalid-api-key-403.json' );
+		$this->mock_http(
+			static fn() => array(
+				'headers'  => array(),
+				'body'     => $body_403,
+				'response' => array(
+					'code'    => 403,
+					'message' => 'Forbidden',
+				),
+				'cookies'  => array(),
+				'filename' => null,
+			)
+		);
+		$res_key = $this->dispatch_lookup( '0069-3150' );
+		$this->assertSame( 502, $res_key->get_status() );
+		$this->assertSame( 'validated_ndc_invalid_api_key', $res_key->get_data()['code'] );
+		$this->assertStringNotContainsString( 'REJECTED_REST_KEY', wp_json_encode( $res_key->get_data() ) );
+		delete_option( Validated_NDC_Settings::OPTION_API_KEY );
 
 		remove_filter( 'pre_http_request', $this->http_mock, 10 );
 
