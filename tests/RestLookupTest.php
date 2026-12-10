@@ -144,6 +144,39 @@ class Validated_NDC_REST_Lookup_Test extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'SECRET_REST_KEY', wp_json_encode( $data ) );
 	}
 
+	/**
+	 * Editor product-NDC lookup returns 200 with the product mapped and no matched package.
+	 */
+	public function test_editor_found_product_lookup_returns_200(): void {
+		$editor_id = self::factory()->user->create( array( 'role' => 'editor' ) );
+		wp_set_current_user( $editor_id );
+
+		$body = $this->fixture( '2026-12-08-openfda-found-product.json' );
+		$this->mock_http(
+			static function () use ( $body ) {
+				return array(
+					'headers'  => array( 'content-type' => 'application/json' ),
+					'body'     => $body,
+					'response' => array(
+						'code'    => 200,
+						'message' => 'OK',
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			}
+		);
+
+		$response = $this->dispatch_lookup( '0069-3150' );
+		$data     = $response->get_data();
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'found', $data['outcome'] );
+		$this->assertSame( 'product', $data['lookup_kind'] );
+		$this->assertSame( '0069-3150', $data['data']['product_ndc'] );
+		$this->assertNull( $data['data']['matched_package_ndc'] );
+		$this->assertStringContainsString( 'product_ndc:%220069-3150%22', $data['meta']['source_url'] );
+	}
 
 	/**
 	 * Maps not_found, rate_limited, server error, a rejected API key, and timeout to distinct HTTP statuses or codes.

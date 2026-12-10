@@ -66,6 +66,7 @@ Deleting the plugin through WordPress runs `uninstall.php`, which removes all pl
 
 = Unreleased =
 * A rejected openFDA API key (HTTP 403 `API_KEY_INVALID`) now gets its own outcome and a message pointing to Settings, instead of a generic "try again later" error.
+* Tests cover product-NDC lookups through the client and the REST endpoint.
 
 = 0.1.0 =
 * Initial release: Settings API page, strict ASCII NDC parser, openFDA NDC Directory client with transient caching, authenticated REST endpoint, zero-build block-editor sidebar panel, and uninstall cleanup.

@@ -335,4 +335,46 @@ class Validated_NDC_Client_Test extends WP_UnitTestCase {
 		$this->assertSame( 'upstream_error', $with['outcome'] );
 		$this->assertStringContainsString( 'API key', $with['message'] );
 	}
+
+	/**
+	 * A hyphenated product NDC queries product_ndc, maps the recorded product fixture, and caches under its own key.
+	 */
+	public function test_found_product_ndc_queries_product_field_and_caches(): void {
+		$calls        = 0;
+		$captured_url = '';
+		$body         = $this->fixture( '2026-12-08-openfda-found-product.json' );
+
+		$this->mock_http(
+			static function ( $preempt, $args, $url ) use ( &$calls, &$captured_url, $body ) {
+				unset( $preempt, $args );
+				++$calls;
+				$captured_url = $url;
+				return array(
+					'headers'  => array( 'content-type' => 'application/json' ),
+					'body'     => $body,
+					'response' => array(
+						'code'    => 200,
+						'message' => 'OK',
+					),
+					'cookies'  => array(),
+					'filename' => null,
+				);
+			}
+		);
+
+		$parsed = Validated_NDC_Parser::parse( '0069-3150' );
+		$first  = Validated_NDC_Client::lookup( $parsed );
+		$second = Validated_NDC_Client::lookup( $parsed );
+
+		$this->assertSame( Validated_NDC_Client::ENDPOINT . '?search=product_ndc:%220069-3150%22&limit=5', $captured_url );
+		$this->assertSame( 1, $calls );
+		$this->assertSame( 'found', $first['outcome'] );
+		$this->assertSame( 'product', $first['lookup_kind'] );
+		$this->assertFalse( $first['meta']['cached'] );
+		$this->assertSame( '0069-3150', $first['data']['product_ndc'] );
+		$this->assertSame( 'Zithromax', $first['data']['brand_name'] );
+		$this->assertNull( $first['data']['matched_package_ndc'] );
+		$this->assertTrue( $second['meta']['cached'] );
+		$this->assertIsArray( get_transient( 'validated_ndc_prod_000693150' ) );
+	}
 }
