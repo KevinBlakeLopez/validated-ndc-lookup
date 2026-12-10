@@ -35,7 +35,7 @@ class Validated_NDC_Client {
 	 *
 	 * @param array<string, mixed> $parsed       Output of Validated_NDC_Parser::parse().
 	 * @param bool                 $bypass_cache Skip reading existing transient when true.
-	 * @return array<string, mixed> Outcome envelope with 'outcome' in {found, not_found, rate_limited, timeout, upstream_error}.
+	 * @return array<string, mixed> Outcome envelope with 'outcome' in {found, not_found, rate_limited, invalid_api_key, timeout, upstream_error}.
 	 */
 	public static function lookup( array $parsed, bool $bypass_cache = false ): array {
 		$cache_key = (string) $parsed['cache_key'];
@@ -125,6 +125,31 @@ class Validated_NDC_Client {
 			}
 
 			return self::upstream_error_result( $parsed, $source_url, $fetched_at, $http_status );
+		}
+
+		if ( 403 === $http_status ) {
+			$error_code = is_array( $decoded ) && isset( $decoded['error']['code'] ) ? (string) $decoded['error']['code'] : '';
+			if ( 'API_KEY_INVALID' === $error_code ) {
+				return array(
+					'outcome'        => 'invalid_api_key',
+					'ndc_input'      => (string) $parsed['input'],
+					'ndc_normalized' => (string) $parsed['normalized'],
+					'message'        => __( 'openFDA rejected the API key saved in Settings -> Validated NDC Lookup. Ask an administrator to update or clear it.', 'validated-ndc-lookup' ),
+					'data'           => null,
+					'meta'           => array(
+						'last_updated' => null,
+						'source_url'   => $source_url,
+						'fetched_at'   => $fetched_at,
+						'cached'       => false,
+					),
+				);
+			}
+
+			if ( Validated_NDC_Settings::has_api_key() ) {
+				$result            = self::upstream_error_result( $parsed, $source_url, $fetched_at, $http_status );
+				$result['message'] = __( 'openFDA refused the request (HTTP 403). The API key saved in Settings may be invalid.', 'validated-ndc-lookup' );
+				return $result;
+			}
 		}
 
 		if ( 200 !== $http_status ) {

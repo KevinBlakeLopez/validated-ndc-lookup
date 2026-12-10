@@ -125,10 +125,11 @@ class Validated_NDC_REST_Controller {
 		}
 
 		$status_map = array(
-			'not_found'      => 404,
-			'rate_limited'   => 429,
-			'timeout'        => 504,
-			'upstream_error' => 502,
+			'not_found'       => 404,
+			'rate_limited'    => 429,
+			'invalid_api_key' => 502,
+			'timeout'         => 504,
+			'upstream_error'  => 502,
 		);
 
 		$outcome = (string) ( $result['outcome'] ?? 'upstream_error' );

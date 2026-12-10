@@ -24,8 +24,8 @@ Nothing is written to post content, post meta, or the published front end.
   - Rejects unhyphenated 10-digit codes as ambiguous (`4-4-2` vs `5-3-2` vs `5-4-1`) with an explicit message showing the three hyphenated possibilities.
 - **openFDA client & caching (`src/class-validated-ndc-client.php`):**
   - Queries `https://api.fda.gov/drug/ndc.json` using `wp_remote_get()` with a 10-second timeout and exact quoted clauses (`packaging.package_ndc:"..."` or `product_ndc:"..."`, joined by `+` OR for multi-candidate 11-digit/5-4 queries).
-  - Distinct, honest outcomes: `found`, `not_found` (only when HTTP 404 carries openFDA `error.code === "NOT_FOUND"`), `rate_limited` (HTTP 429), `timeout`, and `upstream_error`. Never invents data on failure.
-  - Transients keyed by normalized NDC (`validated_ndc_pkg_<11digits>` / `validated_ndc_prod_<9digits>`): found listings use the configured TTL; confirmed `not_found` responses use `min(900s, configured TTL)`; errors (`rate_limited`, `timeout`, `upstream_error`) are never cached.
+  - Distinct, honest outcomes: `found`, `not_found` (only when HTTP 404 carries openFDA `error.code === "NOT_FOUND"`), `rate_limited` (HTTP 429), `invalid_api_key` (only when HTTP 403 carries openFDA `error.code === "API_KEY_INVALID"`; the message tells editors to have an administrator update or clear the key), `timeout`, and `upstream_error`. Never invents data on failure.
+  - Transients keyed by normalized NDC (`validated_ndc_pkg_<11digits>` / `validated_ndc_prod_<9digits>`): found listings use the configured TTL; confirmed `not_found` responses use `min(900s, configured TTL)`; errors (`rate_limited`, `invalid_api_key`, `timeout`, `upstream_error`) are never cached.
 - **REST route (`src/class-validated-ndc-rest-controller.php`):**
   - `GET /wp-json/validated-ndc/v1/lookup?ndc=...`
   - `permission_callback` returns `401` when logged out and `403` when the user lacks `edit_posts` / `edit_pages`.
