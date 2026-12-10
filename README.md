@@ -37,7 +37,7 @@ Nothing is written to post content, post meta, or the published front end.
 
 ## Verified openFDA Reference Facts
 
-Verified against official openFDA documentation and live `api.fda.gov` responses on 2026-12-08:
+Each fact below was checked on 2026-12-09 against the linked openFDA documentation or a live `api.fda.gov` request:
 
 - **Endpoint & fields** ([open.fda.gov/apis/drug/ndc/](https://open.fda.gov/apis/drug/ndc/)): `https://api.fda.gov/drug/ndc.json`; `product_ndc` holds 2-segment FDA product NDCs (e.g. `0069-3150`, `70069-161`) and `packaging.package_ndc` holds 3-segment 10-digit FDA package NDCs (e.g. `0069-3150-83`, `70069-161-10`). Observed live: 11-digit HIPAA spellings (e.g. `70069-0161-10`) return HTTP 404 `NOT_FOUND` unless converted back to 10-digit FDA candidate(s).
 - **Query syntax** ([open.fda.gov/apis/query-syntax/](https://open.fda.gov/apis/query-syntax/)): Double quotes match exact values (`packaging.package_ndc:"70069-161-10"`), and `+` separates OR clauses (`packaging.package_ndc:"..."+packaging.package_ndc:"..."`).
@@ -46,7 +46,7 @@ Verified against official openFDA documentation and live `api.fda.gov` responses
   - With a free `api_key`: **240 requests/minute** and **120,000 requests/day** per key.
 - **Terms & attribution** ([open.fda.gov/terms/](https://open.fda.gov/terms/)): Public domain (CC0 1.0) with requested attribution and explicit disclaimer that openFDA data must not be relied upon for medical care decisions.
 
-Dated API responses are committed under `tests/fixtures/` (`2026-12-08-openfda-*.json`) and replayed through WordPress's `pre_http_request` filter in PHPUnit.
+Dated API responses are committed under `tests/fixtures/` and replayed through WordPress's `pre_http_request` filter in PHPUnit. The `2026-12-08-openfda-*.json` responses were recorded from `api.fda.gov` and re-checked byte-for-byte against live responses on 2026-12-09; `2026-12-09-openfda-invalid-api-key-403.json` is openFDA's live answer to a made-up `api_key`. The undated 429 and 500 fixtures are not dated recordings and have not been checked against openFDA. `npm run test:live` checks two lookups against live openFDA.
 
 ## Development & Testing
 
