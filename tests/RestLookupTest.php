@@ -276,4 +276,144 @@ class Validated_NDC_REST_Lookup_Test extends WP_UnitTestCase {
 		$this->assertSame( 504, $res_504->get_status() );
 		$this->assertSame( 'validated_ndc_timeout', $res_504->get_data()['code'] );
 	}
+
+	/**
+	 * Builds a canned HTTP 200 response array from a fixture.
+	 *
+	 * @param string $filename Fixture name.
+	 * @return array<string, mixed>
+	 */
+	private function found_http_response( string $filename ): array {
+		return array(
+			'headers'  => array( 'content-type' => 'application/json' ),
+			'body'     => $this->fixture( $filename ),
+			'response' => array(
+				'code'    => 200,
+				'message' => 'OK',
+			),
+			'cookies'  => array(),
+			'filename' => null,
+		);
+	}
+
+	/**
+	 * Dispatches a lookup while counting outgoing HTTP requests, then removes the observer.
+	 *
+	 * Every request is answered with the "found" package fixture so nothing reaches the network.
+	 *
+	 * @param string $ndc NDC to look up.
+	 * @return array{0: WP_REST_Response, 1: int} The response and the number of outgoing HTTP calls observed.
+	 */
+	private function dispatch_counting_http( string $ndc = '0069-3150-83' ): array {
+		$calls    = 0;
+		$canned   = $this->found_http_response( '2026-12-08-openfda-found-package.json' );
+		$observer = static function () use ( &$calls, $canned ) {
+			++$calls;
+			return $canned;
+		};
+
+		add_filter( 'pre_http_request', $observer, 10, 3 );
+		try {
+			$response = $this->dispatch_lookup( $ndc );
+		} finally {
+			remove_filter( 'pre_http_request', $observer, 10 );
+		}
+
+		return array( $response, $calls );
+	}
+
+	/**
+	 * Roles allowed through the permission gate, with the capabilities each row claims.
+	 *
+	 * Role names and capability expectations come from the spec table, not from the code under test.
+	 *
+	 * @return array<string, array{0: string, 1: bool, 2: bool}> Role slug, expects edit_posts, expects edit_pages.
+	 */
+	public static function allowed_role_provider(): array {
+		return array(
+			'R3 author (edit_posts only)'      => array( 'author', true, false ),
+			'R3 contributor (edit_posts only)' => array( 'contributor', true, false ),
+			'R4 custom role (edit_pages only)' => array( 'validated_ndc_test_pages_only', false, true ),
+			'R5 editor (both)'                 => array( 'editor', true, true ),
+		);
+	}
+
+	/**
+	 * Logged-out requests are refused with 401 rest_not_logged_in and never reach openFDA.
+	 *
+	 * Characterization test (written 11 Dec 2026 against existing code, so not red-first). Spec row R1.
+	 */
+	public function test_logged_out_is_401_rest_not_logged_in_with_no_outgoing_http(): void {
+		wp_set_current_user( 0 );
+
+		list( $response, $calls ) = $this->dispatch_counting_http();
+
+		$this->assertSame( 401, $response->get_status() );
+		$this->assertSame( 'rest_not_logged_in', $response->get_data()['code'] );
+		$this->assertSame( 0, $calls, 'A logged-out request must not trigger an outgoing HTTP request.' );
+	}
+
+	/**
+	 * A subscriber (neither edit_posts nor edit_pages) is refused with 403 rest_forbidden and never reaches openFDA.
+	 *
+	 * Characterization test (written 11 Dec 2026 against existing code, so not red-first). Spec row R2.
+	 */
+	public function test_subscriber_is_403_rest_forbidden_with_no_outgoing_http(): void {
+		$subscriber_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$this->assertFalse( user_can( $subscriber_id, 'edit_posts' ), 'Precondition: subscriber lacks edit_posts.' );
+		$this->assertFalse( user_can( $subscriber_id, 'edit_pages' ), 'Precondition: subscriber lacks edit_pages.' );
+		wp_set_current_user( $subscriber_id );
+
+		list( $response, $calls ) = $this->dispatch_counting_http();
+
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertSame( 'rest_forbidden', $response->get_data()['code'] );
+		$this->assertSame( 0, $calls, 'A forbidden request must not trigger an outgoing HTTP request.' );
+	}
+
+	/**
+	 * A user holding edit_posts or edit_pages (either one is enough) reaches the lookup and gets 200.
+	 *
+	 * Characterization test (written 11 Dec 2026 against existing code, so not red-first).
+	 * Spec rows R3 (author, contributor: edit_posts only), R4 (custom role: edit_pages only) and R5 (editor: both).
+	 *
+	 * @dataProvider allowed_role_provider
+	 *
+	 * @param string $role              Role slug.
+	 * @param bool   $expects_edit_posts Whether the role should hold edit_posts.
+	 * @param bool   $expects_edit_pages Whether the role should hold edit_pages.
+	 */
+	public function test_user_holding_either_edit_capability_reaches_lookup( string $role, bool $expects_edit_posts, bool $expects_edit_pages ): void {
+		$custom_role = 'validated_ndc_test_pages_only' === $role;
+		if ( $custom_role ) {
+			add_role(
+				$role,
+				'NDC test: edit_pages only',
+				array(
+					'read'       => true,
+					'edit_pages' => true,
+				)
+			);
+		}
+
+		try {
+			$user_id = self::factory()->user->create( array( 'role' => $role ) );
+
+			// Fail loudly if WordPress role defaults ever change, rather than testing the wrong thing.
+			$this->assertSame( $expects_edit_posts, user_can( $user_id, 'edit_posts' ), "Precondition: {$role} edit_posts." );
+			$this->assertSame( $expects_edit_pages, user_can( $user_id, 'edit_pages' ), "Precondition: {$role} edit_pages." );
+			wp_set_current_user( $user_id );
+
+			list( $response, $calls ) = $this->dispatch_counting_http();
+
+			$this->assertSame( 200, $response->get_status(), "Role {$role} should be allowed." );
+			$this->assertSame( 'found', $response->get_data()['outcome'] );
+			$this->assertGreaterThanOrEqual( 1, $calls, 'An allowed request must reach the lookup (at least one outgoing HTTP call).' );
+		} finally {
+			if ( $custom_role ) {
+				wp_set_current_user( 0 );
+				remove_role( $role );
+			}
+		}
+	}
 }

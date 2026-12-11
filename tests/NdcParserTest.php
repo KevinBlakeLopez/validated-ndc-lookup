@@ -120,4 +120,40 @@ class Validated_NDC_Parser_Test extends WP_UnitTestCase {
 			$this->assertWPError( $result, "Expected WP_Error for input: {$input}" );
 		}
 	}
+
+	/**
+	 * Inputs spelling the NDC 0069-3150-83 or 0116-1061-16 in non-ASCII digit scripts.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public static function non_ascii_digit_provider(): array {
+		// Devanagari and Thai digits are built from the ASCII digit position (0-9) of each script.
+		$devanagari = array( '०', '१', '२', '३', '४', '५', '६', '७', '८', '९' );
+		$thai       = array( '๐', '๑', '๒', '๓', '๔', '๕', '๖', '๗', '๘', '๙' );
+		$ascii      = array( '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' );
+
+		return array(
+			'full-width'   => array( '００６９-３１５０-８３' ),
+			'Arabic-Indic' => array( '٠١١٦-١٠٦١-١٦' ),
+			'Devanagari'   => array( str_replace( $ascii, $devanagari, '0069-3150-83' ) ),
+			'Thai'         => array( str_replace( $ascii, $thai, '0069-3150-83' ) ),
+		);
+	}
+
+	/**
+	 * Non-ASCII digits are rejected with validated_ndc_invalid and the exact ASCII-only message.
+	 *
+	 * Characterization test (written 11 Dec 2026 against existing code, so not red-first). Spec row A1.
+	 *
+	 * @dataProvider non_ascii_digit_provider
+	 *
+	 * @param string $input NDC written with non-ASCII digits.
+	 */
+	public function test_non_ascii_digits_return_exact_ascii_only_error( string $input ): void {
+		$result = Validated_NDC_Parser::parse( $input );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'validated_ndc_invalid', $result->get_error_code() );
+		$this->assertSame( 'NDC must contain only ASCII digits (0-9) and hyphens.', $result->get_error_message() );
+	}
 }
