@@ -3,7 +3,8 @@
 Copied from `docs/llmtdd/README.md` in KevinBlakeLopez/Validated-Wagtail at
 commit `82d9b264` (11 December 2026). That file is the editorial source.
 Agents do not edit this copy. The owner updates it by copying from Wagtail
-again.
+again. LT-18 was added from Wagtail on 15 December 2026, with the owner's OK;
+LT-17 is not yet in this copy.
 
 `docs/llmtdd/this-repo.md` in this repository names the test command, the
 database, and which directories are V3. Where an example below names
@@ -72,7 +73,7 @@ required.
 
 | Technique | V0 | V1 | V2 | V3 |
 | --- | --- | --- | --- | --- |
-| The whole suite passes | ✓ | ✓ | ✓ | ✓ |
+| The tests the change touches pass (LT-18) | ✓ | ✓ | ✓ | ✓ |
 | Written acceptance criteria | – | ✓ (short) | ✓ | ✓, accepted by the owner (G1) |
 | Red phase recorded | – | ✓ | ✓ | ✓, in a commit of its own |
 | Unit tests | – | ✓ | ✓ | ✓ |
@@ -122,7 +123,7 @@ exists (say so) or vacuous (fix it).
 one looks wrong, stop and say why (LT-3). Behaviour lives in a module that
 runs without a request or a browser (LT-12).
 
-**W7. Verify.** The whole suite, then the level's proof that the tests catch
+**W7. Verify.** The tests the change touches, widened as LT-18 says, then the level's proof that the tests catch
 defects, then its other techniques. Record counts and surviving mutants.
 
 **W8. Smoke run.** Run the real behaviour on realistic data. Reads may use a
@@ -178,6 +179,7 @@ the tests with mutants.
 | LT-14 | Deterministic tests |
 | LT-15 | Tests written apart from the code at V3 |
 | LT-16 | Upstream work meets upstream's rules and ours |
+| LT-18 | Run what the change touches; offer the whole suite |
 
 ### LT-1: Specification first
 
@@ -312,6 +314,56 @@ test conventions and policy on AI tools, and is held to V3 here. The owner
 writes all public text and submits the contribution. Agents never post
 upstream.
 
+### LT-18: Run what the change touches; offer the whole suite
+
+**Rule:** while working, run the tests the change touches, not the whole
+suite. Run a wider set when the change reaches further. Run the whole suite
+only when the owner chooses it, or where `this-repo.md` makes it a gate, and
+offer it before a PR when it makes sense for that PR. `this-repo.md` gives
+the commands.
+
+1. **The touched set.** The new and changed tests; the test files for each
+   changed module; and the tests that import or exercise those modules
+   (search the test folder for the module's name).
+2. **While fixing.** After a failure, rerun only what failed until it passes,
+   then the touched set once. A run that passed needn't run again if no file
+   or installed dependency has changed since.
+3. **Widen to the area** (the app, package or suite the change is in) when
+   the change touches:
+   - a shared test helper, fixture, `conftest.py`, bootstrap or test
+     configuration for that area;
+   - a module much of the area imports: models, a schema or shared types, a
+     core utility, settings;
+   - a contract between two parts (run both sides' tests);
+   - a rename or move across several files.
+4. **Recommend the whole suite**, and say which of these applies, when the
+   change touches:
+   - dependencies, a lockfile, or a runtime or tool version;
+   - test infrastructure for the whole repository: the runner's
+     configuration, global setup, the shared test helpers;
+   - build, lint, type-check or CI configuration;
+   - the database schema, migrations or database setup;
+   - a V3 surface;
+   - code so widely used that the touched set can't be named with
+     confidence;
+   - the branch after merging `main` with conflicts, or far behind it.
+5. **Before the PR.** Near the end of the work, before opening a PR or
+   marking it ready, offer the whole suite as an option: what it covers,
+   roughly how long it takes, and whether CI runs it anyway. Recommend it
+   when step 4 applies, or when no CI runs it and it hasn't run in this
+   thread. Don't offer it for a V0 change. Don't run it without the owner's
+   yes, unless `this-repo.md` makes it a gate.
+6. **Periodic runs.** When the whole suite hasn't run on `main` for a week
+   and no scheduled CI runs it, say so once in the thread and offer it.
+7. **Evidence.** The evidence block's **Green** line names what ran:
+   "Touched set: `<command>`, 42 passed in 6 s" or "Whole suite: …". Where
+   the whole suite didn't run, say so, and where it will (CI, a scheduled
+   run, not yet).
+
+**Check:** the evidence names the set that ran and why it covers the change.
+A change that step 4 covers either ran the whole suite or says the owner
+declined it.
+
 ## Kinds of oracle
 
 A test's expected answer comes from one of these, not from the code under
@@ -342,7 +394,7 @@ level line is enough.
 - **Specification:** a link, or the criteria here. Assumptions for the owner: none.
 - **Oracles:** each criterion, and how a test knows its answer without the code.
 - **Red:** the command, the commit, and the failing assertions.
-- **Green:** the whole suite, the commit, the counts and the duration.
+- **Green:** what ran (LT-18), the touched set or the whole suite, the commit, the counts and the duration.
 - **Defects caught:** hand mutants, each one caught or survived. Or: fix-revert.
 - **Other techniques:** property-based, fault injection, smoke run, as the level requires.
 - **Tests changed after red:** none. Or: which test, and why.
