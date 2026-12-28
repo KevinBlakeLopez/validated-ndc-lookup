@@ -1,5 +1,6 @@
 {
   "about": "Product codes (NDCs) every Validated Web Studio tool must read the same way. README.md beside the original in Validated-Wagtail explains it. Change it there, then copy the file whole.",
+  "coming": "NDCs become 12 digits (6-4-2) on 2033-03-07. Every tool must read both formats before then.",
   "version": 1,
   "cases": [
     { "id": "4-4-2", "kind": "printed", "input": "1234-5678-90", "billing": "01234-5678-90", "printed": ["1234-5678-90"] },
