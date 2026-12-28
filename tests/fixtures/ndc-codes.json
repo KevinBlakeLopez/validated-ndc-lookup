@@ -1,0 +1,44 @@
+{
+  "about": "Product codes (NDCs) every Validated Web Studio tool must read the same way. README.md beside the original in Validated-Wagtail explains it. Change it there, then copy the file whole.",
+  "version": 1,
+  "cases": [
+    { "id": "4-4-2", "kind": "printed", "input": "1234-5678-90", "billing": "01234-5678-90", "printed": ["1234-5678-90"] },
+    { "id": "5-3-2", "kind": "printed", "input": "12345-678-90", "billing": "12345-0678-90", "printed": ["12345-678-90"] },
+    { "id": "5-4-1", "kind": "printed", "input": "12345-6789-0", "billing": "12345-6789-00", "printed": ["12345-6789-0"] },
+    { "id": "4-4-2 with leading zeros", "kind": "printed", "input": "0012-0045-06", "billing": "00012-0045-06", "printed": ["0012-0045-06"] },
+    { "id": "5-3-2 with leading zeros", "kind": "printed", "input": "00012-045-06", "billing": "00012-0045-06", "printed": ["00012-045-06"] },
+    { "id": "5-4-1 with leading zeros", "kind": "printed", "input": "00012-0045-6", "billing": "00012-0045-06", "printed": ["00012-0045-6"] },
+
+    { "id": "billing form of a 4-4-2", "kind": "billing", "input": "01234-5678-90", "billing": "01234-5678-90", "printed": ["1234-5678-90"] },
+    { "id": "billing form of a 5-3-2", "kind": "billing", "input": "12345-0678-90", "billing": "12345-0678-90", "printed": ["12345-678-90"] },
+    { "id": "billing form of a 5-4-1", "kind": "billing", "input": "12345-6789-01", "billing": "12345-6789-01", "printed": ["12345-6789-1"] },
+    { "id": "billing form that three printed codes share", "kind": "billing", "input": "00012-0045-06", "billing": "00012-0045-06", "printed": ["0012-0045-06", "00012-045-06", "00012-0045-6"] },
+    { "id": "billing form no printed code can have", "kind": "billing", "input": "12345-6789-12", "billing": "12345-6789-12", "printed": [] },
+
+    { "id": "11 digits, no hyphens", "kind": "billing_digits", "input": "12345067890", "billing": "12345-0678-90", "printed": ["12345-678-90"] },
+    { "id": "11 digits, no hyphens, shared by three", "kind": "billing_digits", "input": "00012004506", "billing": "00012-0045-06", "printed": ["0012-0045-06", "00012-045-06", "00012-0045-6"] },
+    { "id": "10 digits, no hyphens", "kind": "printed_digits", "input": "1234567890", "billing": null, "printed": ["1234-5678-90", "12345-678-90", "12345-6789-0"] },
+
+    { "id": "4-4 product code", "kind": "product", "input": "1234-5678", "billing": null, "printed": [], "product": "01234-5678" },
+    { "id": "5-3 product code", "kind": "product", "input": "12345-678", "billing": null, "printed": [], "product": "12345-0678" },
+    { "id": "5-4 product code", "kind": "product", "input": "12345-6789", "billing": null, "printed": [], "product": "12345-6789" },
+
+    { "id": "4-3-2, a digit short", "kind": "wrong_shape", "input": "1234-567-90", "billing": null, "printed": [], "invented": "01234-0567-90" },
+    { "id": "4-4-1, a digit short", "kind": "wrong_shape", "input": "1234-5678-9", "billing": null, "printed": [], "invented": "01234-5678-09" },
+    { "id": "5-3-1, a digit short", "kind": "wrong_shape", "input": "12345-678-9", "billing": null, "printed": [], "invented": "12345-0678-09" },
+    { "id": "4-3-1, two digits short", "kind": "wrong_shape", "input": "1234-567-8", "billing": null, "printed": [], "invented": "01234-0567-08" },
+    { "id": "3-4-3, ten digits in the wrong places", "kind": "wrong_shape", "input": "123-4567-890", "billing": null, "printed": [], "invented": "00123-4567-890" },
+    { "id": "6-3-1, ten digits in the wrong places", "kind": "wrong_shape", "input": "123456-789-0", "billing": null, "printed": [], "invented": "123456-0789-00" },
+    { "id": "5-5-1, eleven digits in the wrong places", "kind": "wrong_shape", "input": "12345-67890-1", "billing": null, "printed": [], "invented": "12345-67890-01" },
+    { "id": "a letter O for a zero", "kind": "wrong_shape", "input": "1234-5678-9O", "billing": null, "printed": [], "invented": "01234-5678-9O" },
+
+    { "id": "full-width digits", "kind": "other_digits", "input": "\uff11\uff12\uff13\uff14-\uff15\uff16\uff17\uff18-\uff19\uff10", "billing": null, "printed": [] },
+    { "id": "Arabic-Indic digits", "kind": "other_digits", "input": "\u0661\u0662\u0663\u0664-\u0665\u0666\u0667\u0668-\u0669\u0660", "billing": null, "printed": [] },
+    { "id": "4-4-2 with one full-width digit, first segment", "kind": "other_digits", "input": "\uff11234-5678-90", "billing": null, "printed": [] },
+    { "id": "4-4-2 with one full-width digit, last segment", "kind": "other_digits", "input": "1234-5678-9\uff10", "billing": null, "printed": [] },
+    { "id": "5-3-2 with one full-width digit, middle segment", "kind": "other_digits", "input": "12345-\uff1678-90", "billing": null, "printed": [] },
+    { "id": "5-4-1 with one full-width digit, last segment", "kind": "other_digits", "input": "12345-6789-\uff10", "billing": null, "printed": [] },
+
+    { "id": "en dashes for hyphens", "kind": "other_dashes", "input": "1234\u20135678\u201390", "billing": null, "printed": [] }
+  ]
+}
